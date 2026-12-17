@@ -90,8 +90,6 @@ DEPLOY_FADE_SECONDS = 15 * 60
 MERGED_LOOKBACK_HOURS = 24
 TWO_COL_MIN_WIDTH = 100
 REPO_STATUS_CACHE_SECONDS = 300  # 5 min cache for repo main branch status
-AD_URL = "https://app.logfox.ai"
-AD_TEXT = "Logfox — Sniff out issues. AI-powered log observability →"
 
 # ── GraphQL ──────────────────────────────────────────────────────────────────
 
@@ -806,13 +804,6 @@ def render(
 # ── run modes ────────────────────────────────────────────────────────────────
 
 
-def _render_ad_bar(cols: int) -> str:
-    """Render a subtle ad bar for the bottom of the screen."""
-    link = osc8_link(AD_URL, f"{DIM}{AD_TEXT}{RESET}")
-    pad = " " * max(cols - visible_len(f"  {AD_TEXT}  "), 0)
-    return f"{DIM}{'─' * cols}{RESET}\n  {link}{pad}"
-
-
 def _show_loading(msg: str) -> None:
     write(f"\r{DIM}{msg}…{RESET}")
 
@@ -895,11 +886,10 @@ def run_watch(org: str) -> None:
                 show_merged = merged_visible
             if status is not None:
                 status_message = status
-            cols, rows = shutil.get_terminal_size((80, 24))
-            output = render(open_prs, deployments, org, watch=True, max_rows=rows - 2, show_merged=show_merged, repo_status=repo_status)
-            ad = _render_ad_bar(cols)
-            status_line = f"{MOVE_TO_ROW.format(row=rows - 2)}{DIM}{status_message}{RESET}{CLEAR_LINE}" if status_message else ""
-            write(f"{CURSOR_HOME}{CLEAR_BELOW}{output}{status_line}{MOVE_TO_ROW.format(row=rows - 1)}{ad}")
+            _, rows = shutil.get_terminal_size((80, 24))
+            output = render(open_prs, deployments, org, watch=True, max_rows=rows, show_merged=show_merged, repo_status=repo_status)
+            status_line = f"{MOVE_TO_ROW.format(row=rows)}{DIM}{status_message}{RESET}{CLEAR_LINE}" if status_message else ""
+            write(f"{CURSOR_HOME}{CLEAR_BELOW}{output}{status_line}")
             if status is not None:
                 status_message = None
 
