@@ -97,13 +97,13 @@ AD_TEXT = "Logfox — Sniff out issues. AI-powered log observability →"
 
 GRAPHQL_QUERY = """\
 {{
-  open: search(query: "org:{org} is:pr is:open", type: ISSUE, first: 100) {{
+  open: search(query: "org:{org} is:pr is:open archived:false", type: ISSUE, first: 100) {{
     nodes {{
       ... on PullRequest {{
         title url number mergeable headRefName
         author {{ login }}
         createdAt
-        repository {{ name owner {{ login }} }}
+        repository {{ name isArchived owner {{ login }} }}
         commits(last: 1) {{
           nodes {{ commit {{
             statusCheckRollup {{ state }}
@@ -115,7 +115,7 @@ GRAPHQL_QUERY = """\
       }}
     }}
   }}
-  merged: search(query: "org:{org} is:pr is:merged merged:>{cutoff}", type: ISSUE, first: 50) {{
+  merged: search(query: "org:{org} is:pr is:merged archived:false merged:>{cutoff}", type: ISSUE, first: 50) {{
     nodes {{
       ... on PullRequest {{
         title url number headRefName
@@ -126,7 +126,7 @@ GRAPHQL_QUERY = """\
             nodes {{ conclusion updatedAt workflowRun {{ workflow {{ name }} databaseId runNumber url }} }}
           }}
         }}
-        repository {{ name owner {{ login }} }}
+        repository {{ name isArchived owner {{ login }} }}
       }}
     }}
   }}
@@ -263,10 +263,15 @@ def fetch_prs(org: str) -> tuple[list[dict], list[dict]]:
     return open_prs, merged_prs
 
 
+def _is_archived_repo(node: dict) -> bool:
+    repository = node.get("repository") or {}
+    return repository.get("isArchived") is True
+
+
 def _parse_open_nodes(nodes: list) -> list[dict]:
     prs = []
     for node in nodes:
-        if not node:
+        if not node or _is_archived_repo(node):
             continue
         commit = node["commits"]["nodes"][0]["commit"]
         rollup = commit["statusCheckRollup"]
@@ -419,7 +424,7 @@ def _fetch_all_repo_statuses(repos: list[tuple[str, str]], cache: dict, now: dat
 def _parse_merged_nodes(nodes: list) -> list[dict]:
     prs = []
     for node in nodes:
-        if not node or not node.get("mergeCommit"):
+        if not node or _is_archived_repo(node) or not node.get("mergeCommit"):
             continue
         commit = node["mergeCommit"]
         suites = commit.get("checkSuites", {}).get("nodes", [])
