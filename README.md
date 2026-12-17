@@ -35,6 +35,7 @@ Designed with [AI coding agents](#ai-agent-integration) in mind.
 - **Clickable PR titles** — real hyperlinks in iTerm2, VS Code, Ghostty, Kitty, and more
 - **Plain text mode** — `--once --plain` for piping to AI agents or scripts
 - **AI-agent friendly** — one command replaces many `gh` calls; saves time and tokens
+- **Archived repos omitted** — pull requests in archived repositories stay out of the open and merged lists
 
 ## Install
 
@@ -157,7 +158,7 @@ Merged and successful releases fade after 15 minutes. Failed releases persist un
 
 ## How It Works
 
-1. A single GitHub GraphQL call fetches all open + recently merged PRs across the org
+1. A single GitHub GraphQL call fetches open and recently merged PRs in non-archived repositories across the org
 2. Open PR CI uses each commit's `statusCheckRollup`. Merged PR release status uses check suite **workflow names** — only `release` / `deploy` / `publish` count as a ship pipeline
 3. **Repo main branch status** is fetched asynchronously in parallel (cached for 5 minutes) and displayed as subtle indicators next to repo names
 4. Everything renders with 24-bit true color (ANSI), OSC 8 hyperlinks, and responsive column layout
