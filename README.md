@@ -28,10 +28,10 @@ Designed with [AI coding agents](#ai-agent-integration) in mind.
 ## Features
 
 - **Instant failure diagnostics** — see exactly which workflow and step failed, right in your terminal, without opening GitHub's slow UI
-- **Live CI badges** — passed, failed, running, or no CI for every PR
+- **Live CI badges** — `✓` / `✗` / `●` with a `ci` label (or no CI) for every open PR
 - **Repo main branch status** — small `✗` or `●` indicator when a repo's default branch is failing or running checks
 - **Merge conflict detection** — `⚠ conflict` badge when a PR has conflicts
-- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; failures persist, successes fade after 15 min
+- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; successes fade after 15 min; at most one ship failure per repo (the newest), cleared when a later ship succeeds (or you dismiss them)
 - **Clickable PR titles** — real hyperlinks in iTerm2, VS Code, Ghostty, Kitty, and more
 - **Plain text mode** — `--once --plain` for piping to AI agents or scripts
 - **AI-agent friendly** — one command replaces many `gh` calls; saves time and tokens
@@ -140,23 +140,25 @@ When a repository's default branch has workflow activity:
 
 ### CI (on open PRs)
 
-- `✓ passed` — All checks passed
-- `✗ failed` — One or more checks failed
-- `● running` — Checks in progress
+Label is always `ci`; status is the mark and color:
+
+- `✓ ci` — All checks passed
+- `✗ ci` — One or more checks failed
+- `● ci` — Checks in progress
 - `⚠ conflict` — PR has merge conflicts
 - `no ci` — No status checks configured
 
 ### Merged / Release (on merged PRs)
 
-Recently merged PRs appear for 15 minutes with a purple **✓ merged** badge. If a **ship** workflow ran on the merge commit (`release`, `deploy`, or `publish` in the workflow name), the badge tracks that pipeline only — CI on `main` is not a release:
+Recently merged PRs appear for 15 minutes with a purple **✓ merged** badge. If a **ship** workflow ran on the merge commit (`release`, `deploy`, or `publish` in the workflow name), the badge tracks that pipeline only — CI on `main` is not a release. Label is `release`; status is the mark and color:
 
 - `✓ merged` — Recently merged, and no ship workflow ran
-- `✓ released` — Ship workflow completed successfully
-- `✗ failed` — Ship workflow failed
-- `● releasing` — Ship workflow in progress
-- `◦ queued` — Ship workflow is queued/waiting
+- `✓ release` — Ship workflow completed successfully
+- `✗ release` — Ship workflow failed
+- `● release` — Ship workflow in progress
+- `◦ release` — Ship workflow is queued/waiting
 
-Merged and successful releases fade after 15 minutes. Failed releases persist until resolved.
+Merged and successful releases fade after 15 minutes. Only the newest failed release is shown per repo; older ones drop once a later ship fails or succeeds (or you dismiss them).
 
 ## How It Works
 
