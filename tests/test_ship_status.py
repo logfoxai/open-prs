@@ -156,6 +156,11 @@ class ResolveDeploymentBadgeTests(unittest.TestCase):
         self.assertIn("releasing", mod.DEPLOY_BADGES["running"])
         self.assertNotIn("deploying", mod.DEPLOY_BADGES["running"])
 
+    def test_ship_failure_badge_differs_from_ci_failure(self):
+        self.assertIn("ship fail", mod.DEPLOY_BADGES["failure"])
+        self.assertIn("failed", mod.CI_BADGES["FAILURE"])
+        self.assertNotEqual(mod.DEPLOY_BADGES["failure"], mod.CI_BADGES["FAILURE"])
+
 
 def _merged_pr(
     *,
