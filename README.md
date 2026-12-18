@@ -31,7 +31,7 @@ Designed with [AI coding agents](#ai-agent-integration) in mind.
 - **Live CI badges** — passed, failed, running, or no CI for every PR
 - **Repo main branch status** — small `✗` or `●` indicator when a repo's default branch is failing or running checks
 - **Merge conflict detection** — `⚠ conflict` badge when a PR has conflicts
-- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; failures persist, successes fade after 15 min
+- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; successes fade after 15 min; ship failures persist until a later ship succeeds on the same repo (or you dismiss them)
 - **Clickable PR titles** — real hyperlinks in iTerm2, VS Code, Ghostty, Kitty, and more
 - **Plain text mode** — `--once --plain` for piping to AI agents or scripts
 - **AI-agent friendly** — one command replaces many `gh` calls; saves time and tokens
