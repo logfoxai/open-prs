@@ -50,6 +50,16 @@ class PostMergeCiRunningTests(unittest.TestCase):
         shown = mod._resolve_deployment(pr, None, now, {})
         self.assertEqual(shown["deploy"], "ci_running")
 
+    def test_ci_in_progress_stays_visible_past_fade_window(self):
+        now = datetime.now(timezone.utc)
+        pr = {
+            "url": "https://example.test/pr/1b",
+            "merged_at": (now - timedelta(minutes=30)).isoformat(),
+            "ci_in_progress": True,
+        }
+        shown = mod._resolve_deployment(pr, None, now, {})
+        self.assertEqual(shown["deploy"], "ci_running")
+
     def test_idle_merged_without_ci_stays_merged(self):
         now = datetime.now(timezone.utc)
         pr = {
@@ -125,6 +135,31 @@ class RunningStepFetchTests(unittest.TestCase):
                 "run_id": 42,
             })
         self.assertEqual(step, "Run tests")
+
+    def test_failed_step_lookup_ignores_running_step_cache(self):
+        """A prior in-progress step must not block fetching the real failed step."""
+        items = [{
+            "failures": [{
+                "workflow": "CI",
+                "run_id": 42,
+                "org": "logfoxai",
+                "repo": "types",
+            }],
+            "running": [],
+        }]
+        running_cache = {42: "Checkout"}
+        failed_cache: dict[int, str] = {}
+        with patch.object(mod, "_fetch_failed_step", return_value="Run tests") as fetch_failed:
+            mod._apply_step_names(items, failed_cache, running_cache)
+            # Simulate watch-mode: only fetch failures missing from the failed cache
+            to_fetch = [
+                f for f in items[0]["failures"]
+                if f.get("run_id") and f["run_id"] not in failed_cache
+            ]
+            self.assertEqual(len(to_fetch), 1)
+            failed_cache[42] = fetch_failed(to_fetch[0])
+            mod._apply_step_names(items, failed_cache, running_cache)
+        self.assertEqual(items[0]["failures"][0]["step_name"], "Run tests")
 
     def test_render_shows_running_step_line(self):
         item = {

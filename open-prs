@@ -773,10 +773,10 @@ def _resolve_deployment(
 
     if ws is None:
         failed_cache.pop(url, None)
+        if pr.get("ci_in_progress"):
+            return {**pr, "deploy": "ci_running"}
         elapsed = (now - parse_iso(pr["merged_at"])).total_seconds()
         if elapsed < DEPLOY_FADE_SECONDS:
-            if pr.get("ci_in_progress"):
-                return {**pr, "deploy": "ci_running"}
             return {**pr, "deploy": "merged"}
         return None
 
@@ -1116,23 +1116,33 @@ def _collect_all_running(open_prs: list[dict], deployments: list[dict]) -> list[
     return runs
 
 
-def _apply_step_names(items: list[dict], step_names: dict[int, str]) -> None:
-    """Apply fetched step names to failure and running dicts in-place."""
+def _apply_step_names(
+    items: list[dict],
+    failed_steps: dict[int, str],
+    running_steps: dict[int, str] | None = None,
+) -> None:
+    """Apply fetched step names to failure and running dicts in-place.
+
+    Failed and running caches are separate so an in-progress step name cannot
+    block or poison the failed-step lookup for the same run_id.
+    """
+    running_steps = running_steps if running_steps is not None else {}
     for item in items:
         for f in item.get("failures", []):
             run_id = f.get("run_id")
-            if run_id and run_id in step_names:
-                f["step_name"] = step_names[run_id]
+            if run_id and run_id in failed_steps:
+                f["step_name"] = failed_steps[run_id]
         for r in item.get("running", []):
             run_id = r.get("run_id")
-            if run_id and run_id in step_names:
-                r["step_name"] = step_names[run_id]
+            if run_id and run_id in running_steps:
+                r["step_name"] = running_steps[run_id]
 
 
 def run_watch(org: str) -> None:
     old_settings = termios.tcgetattr(sys.stdin)
     failed_cache: dict[str, dict] = {}
-    step_names_cache: dict[int, str] = {}
+    failed_step_names: dict[int, str] = {}
+    running_step_names: dict[int, str] = {}
     repo_status_cache: dict[str, dict] = {}
     current_state: dict = {"open_prs": [], "deployments": []}
     show_merged = True
@@ -1174,8 +1184,8 @@ def run_watch(org: str) -> None:
         while True:
             open_prs, deployments = _fetch_all(org, failed_cache, _show_loading_alt)
 
-            _apply_step_names(open_prs, step_names_cache)
-            _apply_step_names(deployments, step_names_cache)
+            _apply_step_names(open_prs, failed_step_names, running_step_names)
+            _apply_step_names(deployments, failed_step_names, running_step_names)
 
             # Identify unique repos that need status checks
             all_items = open_prs + deployments
@@ -1192,15 +1202,18 @@ def run_watch(org: str) -> None:
             threading.Thread(target=fetch_repo_statuses_and_redraw, daemon=True).start()
 
             all_failures = _collect_all_failures(open_prs, deployments)
-            new_failures = [f for f in all_failures if f.get("run_id") and f["run_id"] not in step_names_cache]
+            new_failures = [
+                f for f in all_failures
+                if f.get("run_id") and f["run_id"] not in failed_step_names
+            ]
 
             if new_failures:
                 def fetch_failed_and_redraw():
                     new_steps = _fetch_all_failed_steps(new_failures)
                     if new_steps:
-                        step_names_cache.update(new_steps)
-                        _apply_step_names(open_prs, step_names_cache)
-                        _apply_step_names(deployments, step_names_cache)
+                        failed_step_names.update(new_steps)
+                        _apply_step_names(open_prs, failed_step_names, running_step_names)
+                        _apply_step_names(deployments, failed_step_names, running_step_names)
                         _draw(open_prs, deployments, repo_status=repo_status_cache)
 
                 threading.Thread(target=fetch_failed_and_redraw, daemon=True).start()
@@ -1210,9 +1223,9 @@ def run_watch(org: str) -> None:
                 def fetch_running_and_redraw():
                     new_steps = _fetch_all_running_steps(running_runs)
                     if new_steps:
-                        step_names_cache.update(new_steps)
-                        _apply_step_names(open_prs, step_names_cache)
-                        _apply_step_names(deployments, step_names_cache)
+                        running_step_names.update(new_steps)
+                        _apply_step_names(open_prs, failed_step_names, running_step_names)
+                        _apply_step_names(deployments, failed_step_names, running_step_names)
                         _draw(open_prs, deployments, repo_status=repo_status_cache)
 
                 threading.Thread(target=fetch_running_and_redraw, daemon=True).start()
