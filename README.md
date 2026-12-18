@@ -28,10 +28,11 @@ Designed with [AI coding agents](#ai-agent-integration) in mind.
 ## Features
 
 - **Instant failure diagnostics** — see exactly which workflow and step failed, right in your terminal, without opening GitHub's slow UI
-- **Live CI badges** — `✓` / `✗` / `●` with a `ci` label (or no CI) for every open PR
+- **Live CI badges** — `✓` / `✗` / spinner with a `ci` label (or no CI) for every open PR
+- **Running step details** — while CI or a release is in progress, show the current workflow step under the PR
 - **Repo main branch status** — small `✗` or `●` indicator when a repo's default branch is failing or running checks
 - **Merge conflict detection** — `⚠ conflict` badge when a PR has conflicts
-- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; successes fade after 15 min; at most one ship failure per repo (the newest), cleared when a later ship succeeds (or you dismiss them)
+- **Post-merge release tracking** — after merge, show spinning `ci` while checks run, then spinning `release` for ship workflows (`release` / `deploy` / `publish`); successes fade after 15 min; at most one ship failure per repo (the newest), cleared when a later ship succeeds (or you dismiss them)
 - **Clickable PR titles** — real hyperlinks in iTerm2, VS Code, Ghostty, Kitty, and more
 - **Plain text mode** — `--once --plain` for piping to AI agents or scripts
 - **AI-agent friendly** — one command replaces many `gh` calls; saves time and tokens
