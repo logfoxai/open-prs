@@ -238,7 +238,7 @@ class BuildDeploymentsSupersedeTests(unittest.TestCase):
         self.assertIn(fail["url"], urls)
         self.assertIn(other_ok["url"], urls)
 
-    def test_newer_failure_does_not_hide_older_failure(self):
+    def test_only_newest_failure_shown_per_repo(self):
         now = datetime.now(timezone.utc)
         older = _merged_pr(
             number=6,
@@ -253,7 +253,53 @@ class BuildDeploymentsSupersedeTests(unittest.TestCase):
             status="failure",
         )
         shown = mod.build_deployments([older, newer], {})
-        self.assertEqual({d["url"] for d in shown}, {older["url"], newer["url"]})
+        self.assertEqual([d["url"] for d in shown], [newer["url"]])
+        self.assertEqual(shown[0]["deploy"], "failure")
+
+    def test_newest_failure_kept_per_repo_independently(self):
+        now = datetime.now(timezone.utc)
+        site_old = _merged_pr(
+            number=14,
+            repo="site",
+            merged_at=now - timedelta(hours=3),
+            status="failure",
+        )
+        site_new = _merged_pr(
+            number=15,
+            repo="site",
+            merged_at=now - timedelta(hours=1),
+            status="failure",
+        )
+        server_fail = _merged_pr(
+            number=16,
+            repo="server",
+            merged_at=now - timedelta(hours=2),
+            status="failure",
+        )
+        shown = mod.build_deployments([site_old, site_new, server_fail], {})
+        self.assertEqual(
+            {d["url"] for d in shown},
+            {site_new["url"], server_fail["url"]},
+        )
+
+    def test_cached_older_failure_dropped_when_newer_failure_exists(self):
+        now = datetime.now(timezone.utc)
+        cached_old = _merged_pr(
+            number=17,
+            repo="site",
+            merged_at=now - timedelta(hours=30),
+            status="failure",
+        )
+        newer = _merged_pr(
+            number=18,
+            repo="site",
+            merged_at=now - timedelta(hours=1),
+            status="failure",
+        )
+        failed_cache = {cached_old["url"]: {"pr": cached_old}}
+        shown = mod.build_deployments([newer], failed_cache)
+        self.assertEqual([d["url"] for d in shown], [newer["url"]])
+        self.assertNotIn(cached_old["url"], failed_cache)
 
     def test_cached_failure_cleared_when_later_success_appears(self):
         now = datetime.now(timezone.utc)

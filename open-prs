@@ -577,6 +577,34 @@ def _failure_superseded_by_later_success(
     return success_merged_at > parse_iso(pr["merged_at"])
 
 
+def _collapse_older_failures(
+    deployments: list[dict],
+    failed_cache: dict[str, dict],
+) -> list[dict]:
+    """Keep only the newest ship failure per org/repo; drop older ones from cache."""
+    latest_fail_at: dict[tuple[str, str], datetime] = {}
+    for item in deployments:
+        if item.get("deploy") != "failure":
+            continue
+        key = _repo_key(item)
+        merged_at = parse_iso(item["merged_at"])
+        prev = latest_fail_at.get(key)
+        if prev is None or merged_at > prev:
+            latest_fail_at[key] = merged_at
+
+    kept: list[dict] = []
+    for item in deployments:
+        if item.get("deploy") != "failure":
+            kept.append(item)
+            continue
+        key = _repo_key(item)
+        if parse_iso(item["merged_at"]) < latest_fail_at[key]:
+            failed_cache.pop(item["url"], None)
+            continue
+        kept.append(item)
+    return kept
+
+
 def build_deployments(
     merged_prs: list[dict],
     failed_cache: dict[str, dict],
@@ -586,8 +614,9 @@ def build_deployments(
     Workflow status is already embedded in each PR from the GraphQL query.
     Mutates failed_cache so failures persist across refreshes in watch mode.
     Failed deploys that fall outside the GraphQL lookback window are kept
-    visible via the cache until a later ship succeeds on the same repo or
-    they are dismissed.
+    visible via the cache until a later ship succeeds on the same repo,
+    a newer failure supersedes them, or they are dismissed. At most one
+    ship failure is shown per repo (the newest).
     """
     now = datetime.now(timezone.utc)
     latest_success_by_repo = _latest_successful_merge_by_repo(merged_prs)
@@ -619,6 +648,7 @@ def build_deployments(
             "failures": pr.get("failures", []),
         })
 
+    deployments = _collapse_older_failures(deployments, failed_cache)
     deployments.sort(key=lambda d: (d["repo"], d["title"]))
     return deployments
 

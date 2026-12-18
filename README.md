@@ -31,7 +31,7 @@ Designed with [AI coding agents](#ai-agent-integration) in mind.
 - **Live CI badges** — `✓` / `✗` / `●` with a `ci` label (or no CI) for every open PR
 - **Repo main branch status** — small `✗` or `●` indicator when a repo's default branch is failing or running checks
 - **Merge conflict detection** — `⚠ conflict` badge when a PR has conflicts
-- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; successes fade after 15 min; ship failures persist until a later ship succeeds on the same repo (or you dismiss them)
+- **Post-merge release tracking** — merged PRs stay visible while a ship workflow (`release` / `deploy` / `publish`) runs; successes fade after 15 min; at most one ship failure per repo (the newest), cleared when a later ship succeeds (or you dismiss them)
 - **Clickable PR titles** — real hyperlinks in iTerm2, VS Code, Ghostty, Kitty, and more
 - **Plain text mode** — `--once --plain` for piping to AI agents or scripts
 - **AI-agent friendly** — one command replaces many `gh` calls; saves time and tokens
@@ -158,7 +158,7 @@ Recently merged PRs appear for 15 minutes with a purple **✓ merged** badge. If
 - `● release` — Ship workflow in progress
 - `◦ release` — Ship workflow is queued/waiting
 
-Merged and successful releases fade after 15 minutes. Failed releases persist until a later ship succeeds on the same repo (or you dismiss them).
+Merged and successful releases fade after 15 minutes. Only the newest failed release is shown per repo; older ones drop once a later ship fails or succeeds (or you dismiss them).
 
 ## How It Works
 
