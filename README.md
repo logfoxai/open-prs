@@ -95,6 +95,8 @@ open-prs (--version | -v)
 
 ### Keyboard shortcuts
 
+Shown in the TUI footer:
+
 - `r` — Refresh immediately
 - `m` — Toggle showing/hiding merged PRs
 - `c` — Clear failed deployment cache
