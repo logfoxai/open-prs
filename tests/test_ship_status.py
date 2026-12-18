@@ -148,17 +148,14 @@ class ResolveDeploymentBadgeTests(unittest.TestCase):
         )
         self.assertEqual(shown["deploy"], "success")
 
-    def test_success_badge_says_released_not_deployed(self):
-        self.assertIn("released", mod.DEPLOY_BADGES["success"])
+    def test_badges_label_pipeline_ci_vs_release(self):
+        self.assertIn("ci", mod.CI_BADGES["SUCCESS"])
+        self.assertIn("ci", mod.CI_BADGES["FAILURE"])
+        self.assertIn("release", mod.DEPLOY_BADGES["success"])
+        self.assertIn("release", mod.DEPLOY_BADGES["failure"])
+        self.assertIn("release", mod.DEPLOY_BADGES["running"])
         self.assertNotIn("deployed", mod.DEPLOY_BADGES["success"])
-
-    def test_running_badge_says_releasing(self):
-        self.assertIn("releasing", mod.DEPLOY_BADGES["running"])
         self.assertNotIn("deploying", mod.DEPLOY_BADGES["running"])
-
-    def test_ship_failure_badge_differs_from_ci_failure(self):
-        self.assertIn("ship fail", mod.DEPLOY_BADGES["failure"])
-        self.assertIn("failed", mod.CI_BADGES["FAILURE"])
         self.assertNotEqual(mod.DEPLOY_BADGES["failure"], mod.CI_BADGES["FAILURE"])
 
 
